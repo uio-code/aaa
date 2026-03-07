@@ -226,18 +226,33 @@
 
     <div id="blocker">
         <!-- Klasik Başlangıç ve Duraklatma Menüsü -->
-        <div id="instructions" class="menu-box">
-            <strong style="font-size: 32px; letter-spacing: 2px; color: #fff;">SİMÜLASYONU BAŞLAT</strong><br>
-            <div class="controls-text">
-                <span>[W, A, S, D]</span> Hareket<br>
-                <span>[SHIFT]</span> Taktiksel Depar (Sprint)<br>
-                <span>[BOŞLUK]</span> Zıpla<br>
-                <span>[SAĞ TIK]</span> Nişan Al (ADS)<br>
-                <span>[SOL TIK]</span> Tam Otomatik Ateş<br>
-                <span>[R]</span> Şarjör Değiştir<br>
-                <span style="color: var(--headshot-color);">[ALT]</span> <strong style="color: var(--headshot-color);">Serbest İmleç (Anlık Toggle)</strong>
+        <div id="instructions" class="modern-menu">
+            <div class="menu-title">PRIME SIMULATOR</div>
+            <div class="menu-btn-group">
+                <button id="start-btn" class="modern-btn">START GAME</button>
+                <button id="settings-btn" class="modern-btn">SETTINGS</button>
             </div>
-            <button id="start-btn" class="action-btn">OYUNA GİR</button>
+
+            <div class="controls-text" style="margin-top: 40px; font-size: 14px; text-align: center;">
+                [W,A,S,D] Move &nbsp;|&nbsp; [R] Reload &nbsp;|&nbsp; [SHIFT] Sprint
+            </div>
+        </div>
+
+        <div id="settings-box" class="modern-menu" style="display:none;">
+            <div class="menu-title">SETTINGS</div>
+
+            <div class="setting-row">
+                <span class="setting-label">Environment Mode</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="day-night-toggle" checked>
+                    <span class="slider"></span>
+                </label>
+                <span id="env-mode-label" style="color:var(--primary-color); font-weight:bold; width: 60px;">DAY</span>
+            </div>
+
+            <div class="menu-btn-group" style="margin-top: 30px;">
+                <button id="back-btn" class="modern-btn">BACK</button>
+            </div>
         </div>
 
         <div id="game-over-box" class="menu-box">
@@ -464,6 +479,11 @@
             healthbarContainer = document.getElementById('healthbar-container');
             dmgIndicatorContainer = document.getElementById('damage-indicators');
             instructionsBox = document.getElementById('instructions');
+            settingsBox = document.getElementById('settings-box');
+            settingsBtn = document.getElementById('settings-btn');
+            backBtn = document.getElementById('back-btn');
+            dayNightToggle = document.getElementById('day-night-toggle');
+            envModeLabel = document.getElementById('env-mode-label');
             gameOverBox = document.getElementById('game-over-box');
             finalWaveSpan = document.getElementById('final-wave');
             finalScoreSpan = document.getElementById('final-score');
@@ -527,6 +547,23 @@
         }
 
         function setupUIInteractions() {
+            settingsBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                instructionsBox.style.display = 'none';
+                settingsBox.style.display = 'flex';
+            });
+
+            backBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                settingsBox.style.display = 'none';
+                instructionsBox.style.display = 'flex';
+            });
+
+            dayNightToggle.addEventListener('change', (e) => {
+                isDayMode = e.target.checked;
+                envModeLabel.innerText = isDayMode ? "DAY" : "NIGHT";
+                applyEnvironmentMode();
+            });
             startBtn.addEventListener('click', (e) => { 
                 e.stopPropagation();
                 if(!isGameOver) {
@@ -661,7 +698,31 @@
             return new THREE.CanvasTexture(canvas);
         }
 
-        function createEnvironment() {
+        function applyEnvironmentMode() {
+            if (isDayMode) {
+                scene.background = new THREE.Color(0x87CEEB); // Sky blue
+                scene.fog = new THREE.FogExp2(0x87CEEB, 0.015);
+                globalAmbientLight.color.setHex(0xffffff);
+                globalAmbientLight.intensity = 0.5;
+                hemiLight.color.setHex(0xffffff);
+                hemiLight.groundColor.setHex(0x444444);
+                hemiLight.intensity = 0.6;
+                dirLight.color.setHex(0xffffff);
+                dirLight.intensity = 1.2;
+
+            } else {
+                scene.background = new THREE.Color(0x0a0a1a);
+                scene.fog = new THREE.FogExp2(0x0a0a1a, 0.02);
+                globalAmbientLight.color.setHex(0x404050);
+                globalAmbientLight.intensity = 0.1;
+                hemiLight.color.setHex(0x111122);
+                hemiLight.groundColor.setHex(0x050510);
+                hemiLight.intensity = 0.15;
+                dirLight.color.setHex(0x334466);
+                dirLight.intensity = 0.2;
+            }
+        }
+
             const floorGeo = new THREE.PlaneGeometry(120, 120, 32, 32);
             const floorMat = new THREE.MeshStandardMaterial({ color: 0x151518, roughness: 0.95, metalness: 0.05 });
             const floor = new THREE.Mesh(floorGeo, floorMat);
@@ -1324,18 +1385,18 @@
             object.userData.tiltVelocity.z -= hitDirection.x * knockbackForce; 
             
             object.userData.hp -= finalDamage;
-            
+
             targetSystem.removeTarget(object);
-                
+
                 score++;
                 uiScore.innerText = score;
-                
+
                 if (targets.length === 0) {
                     isWaveTransitioning = true;
-                    waveTransitionTimer = 2.0; 
-                    
+                    waveTransitionTimer = 2.0;
+
                     currentWave++;
-                    waveDifficultyMultiplier += 0.2; 
+                    waveDifficultyMultiplier += 0.2;
                     uiWave.innerText = currentWave;
                     RESERVE_AMMO += 30;
                     playerHP = Math.min(100, playerHP + 20);
